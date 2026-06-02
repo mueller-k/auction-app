@@ -6,6 +6,7 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+.python-version
 
 # Ignore instructions not approved for release
 INSTRUCTIONS.md
