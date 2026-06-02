@@ -1,7 +1,40 @@
-import type { Listing } from "../types";
+import type {
+	Listing,
+	ListingCategory,
+	ListingStatus,
+	ListingsResponse,
+} from "../types";
 
-export async function getListings(): Promise<Listing[]> {
-	const res = await fetch("/api/listings");
+interface GetListingsParams {
+	page?: number;
+	pageSize?: number;
+	status?: ListingStatus;
+	category?: ListingCategory;
+}
+
+export async function getListings(
+	params: GetListingsParams = {},
+): Promise<ListingsResponse> {
+	const searchParams = new URLSearchParams();
+
+	if (params.page !== undefined) {
+		searchParams.set("page", String(params.page));
+	}
+
+	if (params.pageSize !== undefined) {
+		searchParams.set("pageSize", String(params.pageSize));
+	}
+
+	if (params.status !== undefined) {
+		searchParams.set("status", params.status);
+	}
+
+	if (params.category !== undefined) {
+		searchParams.set("category", params.category);
+	}
+
+	const query = searchParams.toString();
+	const res = await fetch(`/api/listings${query ? `?${query}` : ""}`);
 	if (!res.ok) throw new Error("Failed to fetch listings");
 	return res.json();
 }

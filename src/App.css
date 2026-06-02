@@ -11,11 +11,7 @@
 
 body {
 	font-family:
-		-apple-system,
-		BlinkMacSystemFont,
-		"Segoe UI",
-		Roboto,
-		sans-serif;
+		-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 	background: #f5f5f5;
 	color: #1a1a1a;
 	min-height: 100vh;
@@ -101,12 +97,56 @@ body {
 	border-radius: 5px;
 	padding: 3px 10px;
 	cursor: pointer;
-	transition: background 0.15s, color 0.15s;
+	transition:
+		background 0.15s,
+		color 0.15s;
 }
 
 .panel__heading-action:hover {
 	background: #2596be;
 	color: #fff;
+}
+
+/* ============================================================
+   Listing filters
+   ============================================================ */
+.listing-filters {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+	margin-bottom: 16px;
+}
+
+.listing-filter {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	min-width: 0;
+}
+
+.listing-filter span {
+	font-size: 0.7rem;
+	font-weight: 700;
+	color: #666;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.listing-filter select {
+	width: 100%;
+	min-height: 34px;
+	padding: 7px 28px 7px 10px;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	background: #fff;
+	color: #1a1a1a;
+	font-size: 0.85rem;
+	outline: none;
+}
+
+.listing-filter select:focus {
+	border-color: #2596be;
+	box-shadow: 0 0 0 2px #2596be30;
 }
 
 /* ============================================================
@@ -116,6 +156,50 @@ body {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 	gap: 12px;
+}
+
+.pagination {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding-top: 16px;
+	margin-top: auto;
+}
+
+.pagination__button {
+	min-width: 84px;
+	padding: 7px 10px;
+	border: 1px solid #2596be;
+	border-radius: 6px;
+	background: #fff;
+	color: #2596be;
+	font-size: 0.8rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition:
+		background 0.15s,
+		color 0.15s,
+		opacity 0.15s;
+}
+
+.pagination__button:hover:not(:disabled) {
+	background: #2596be;
+	color: #fff;
+}
+
+.pagination__button:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.pagination__summary {
+	flex: 1;
+	color: #666;
+	font-size: 0.8rem;
+	font-weight: 600;
+	text-align: center;
+	white-space: nowrap;
 }
 
 /* ============================================================

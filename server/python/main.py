@@ -1,10 +1,12 @@
 import json
+import math
 import uuid
 from datetime import datetime, timedelta, timezone
+from enum import StrEnum
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Annotated, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
@@ -12,6 +14,19 @@ from pydantic.alias_generators import to_camel
 # ============================================================
 # Models
 # ============================================================
+
+
+class ListingStatus(StrEnum):
+    ACTIVE = "active"
+    CLOSED = "closed"
+    PENDING = "pending"
+
+
+class ListingCategory(StrEnum):
+    TRACTOR = "tractor"
+    COMBINE = "combine"
+    IMPLEMENT = "implement"
+    ATTACHMENT = "attachment"
 
 
 class BidRequest(BaseModel):
@@ -45,16 +60,52 @@ class Listing(BaseModel):
     id: str
     title: str
     description: str
-    category: Literal["tractor", "combine", "implement", "attachment"]
+    category: ListingCategory
     starting_price: float
     current_bid: Optional[Bid]
-    status: Literal["active", "closed", "pending"]
+    status: ListingStatus
     ends_at: str
     image_url: str
 
 
 class CreateListingRequest(BaseModel):
     title: str
+
+
+class Pagination(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+        alias_generator=to_camel,
+    )
+
+    page: int
+    page_size: int
+    total: int
+    total_pages: int
+    has_next_page: bool
+    has_previous_page: bool
+
+
+class ListingsResponse(BaseModel):
+    data: list[Listing]
+    pagination: Pagination
+
+
+class ListingOption(BaseModel):
+    value: str
+    label: str
+
+
+class ListingOptionsResponse(BaseModel):
+    statuses: list[ListingOption]
+    categories: list[ListingOption]
+
+
+def listing_options_for(enum_type: type[StrEnum]) -> list[ListingOption]:
+    return [
+        ListingOption(value=option.value, label=option.value.title())
+        for option in enum_type
+    ]
 
 
 # ============================================================
@@ -90,11 +141,39 @@ app.add_middleware(
 
 @app.get(
     "/api/listings",
-    response_model=list[Listing],
+    response_model=ListingsResponse,
     response_model_by_alias=True,
 )
-def get_listings():
-    return listings
+def get_listings(
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(alias="pageSize", ge=1, le=100)] = 5,
+    status: Optional[ListingStatus] = None,
+    category: Optional[ListingCategory] = None,
+):
+    filtered = listings
+
+    if status is not None:
+        filtered = [listing for listing in filtered if listing.status == status]
+
+    if category is not None:
+        filtered = [listing for listing in filtered if listing.category == category]
+
+    total = len(filtered)
+    total_pages = math.ceil(total / page_size) if total > 0 else 0
+    start = (page - 1) * page_size
+    end = start + page_size
+
+    return ListingsResponse(
+        data=filtered[start:end],
+        pagination=Pagination(
+            page=page,
+            page_size=page_size,
+            total=total,
+            total_pages=total_pages,
+            has_next_page=page < total_pages,
+            has_previous_page=page > 1 and total > 0,
+        ),
+    )
 
 
 @app.post(
@@ -111,15 +190,27 @@ def create_listing(body: CreateListingRequest):
         id=str(uuid.uuid4()),
         title=body.title.strip(),
         description="",
-        category="implement",
+        category=ListingCategory.IMPLEMENT,
         starting_price=0,
         current_bid=None,
-        status="active",
+        status=ListingStatus.ACTIVE,
         ends_at=(datetime.now(timezone.utc) + timedelta(days=7)).isoformat(),
         image_url="",
     )
     listings.append(listing)
     return listing
+
+
+# TODO: Potential to update frontend to fetch options from the API instead of hardcoding them client-side. This would reduce duplication risk of becoming out of sync, and allow for expanded options without client change. It would add another network request on app though.
+@app.get(
+    "/api/listings/options",
+    response_model=ListingOptionsResponse,
+)
+def get_listing_options():
+    return ListingOptionsResponse(
+        statuses=listing_options_for(ListingStatus),
+        categories=listing_options_for(ListingCategory),
+    )
 
 
 @app.get(
