@@ -2,6 +2,7 @@
 
 A farm equipment auction platform. You'll fix a bug to get oriented, then build features on top of a working app.
 
+> **My Submission:** See [SUBMISSION.md](SUBMISSION.md) for completed tasks and commit comparisons.
 ## Prerequisites
 
 - **Node.js** (required regardless of backend choice) — [nodejs.org/en/download](https://nodejs.org/en/download)
