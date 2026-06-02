@@ -14,6 +14,26 @@ from pydantic.alias_generators import to_camel
 # ============================================================
 
 
+class BidRequest(BaseModel):
+    bidder: str
+    amount: float
+
+
+class Bid(BaseModel):
+    """Accepted bid history record."""
+
+    model_config = ConfigDict(
+        populate_by_name=True,
+        alias_generator=to_camel,
+    )
+
+    id: str
+    listing_id: str
+    bidder: str
+    amount: float
+    placed_at: datetime
+
+
 class Listing(BaseModel):
     """Wire JSON matches the TypeScript server (camelCase keys)."""
 
@@ -27,16 +47,10 @@ class Listing(BaseModel):
     description: str
     category: Literal["tractor", "combine", "implement", "attachment"]
     starting_price: float
-    current_bid: float
-    current_bidder: Optional[str]
+    current_bid: Optional[Bid]
     status: Literal["active", "closed", "pending"]
     ends_at: str
     image_url: str
-
-
-class BidRequest(BaseModel):
-    bidder: str
-    amount: float
 
 
 class CreateListingRequest(BaseModel):
@@ -49,8 +63,15 @@ class CreateListingRequest(BaseModel):
 
 _data_file = Path(__file__).parent / "data" / "listings.json"
 listings: list[Listing] = [
-    Listing(**item) for item in json.loads(_data_file.read_text())
+    Listing(
+        **{
+            **item,
+            "current_bid": None,
+        }
+    )
+    for item in json.loads(_data_file.read_text())
 ]
+bid_history: list[Bid] = []
 
 # ============================================================
 # App
@@ -92,8 +113,7 @@ def create_listing(body: CreateListingRequest):
         description="",
         category="implement",
         starting_price=0,
-        current_bid=0,
-        current_bidder=None,
+        current_bid=None,
         status="active",
         ends_at=(datetime.now(timezone.utc) + timedelta(days=7)).isoformat(),
         image_url="",
@@ -112,6 +132,20 @@ def get_listing(listing_id: str):
     if listing is None:
         raise HTTPException(status_code=404, detail="Listing not found")
     return listing
+
+
+@app.get(
+    "/api/listings/{listing_id}/bids",
+    response_model=list[Bid],
+    response_model_by_alias=True,
+)
+def get_listing_bids(listing_id: str):
+    listing = next((l for l in listings if l.id == listing_id), None)
+    if listing is None:
+        raise HTTPException(status_code=404, detail="Listing not found")
+
+    listing_bids = (bid for bid in bid_history if bid.listing_id == listing_id)
+    return sorted(listing_bids, key=lambda bid: bid.placed_at, reverse=True)
 
 
 @app.post(
@@ -138,13 +172,30 @@ def place_bid(listing_id: str, bid: BidRequest):
             status_code=400, detail="Bid amount must be a positive number"
         )
 
-    if bid.amount <= listing.current_bid:
+    minimum_bid = (
+        listing.current_bid.amount
+        if listing.current_bid is not None
+        else listing.starting_price
+    )
+    minimum_bid_label = (
+        "current bid" if listing.current_bid is not None else "starting price"
+    )
+
+    if bid.amount <= minimum_bid:
         raise HTTPException(
             status_code=400,
-            detail=f"Bid must be greater than the current bid of ${listing.current_bid:,.0f}",
+            detail=f"Bid must be greater than the {minimum_bid_label} of ${minimum_bid:,.0f}",
         )
 
-    listing.current_bid = bid.amount
-    listing.current_bidder = bid.bidder.strip()
+    accepted_bid = Bid(
+        id=str(uuid.uuid4()),
+        listing_id=listing.id,
+        bidder=bid.bidder.strip(),
+        amount=bid.amount,
+        placed_at=datetime.now(timezone.utc),
+    )
+    bid_history.append(accepted_bid)
+
+    listing.current_bid = accepted_bid
 
     return listing

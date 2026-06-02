@@ -17,6 +17,8 @@ function formatDate(iso: string): string {
 }
 
 export default function ListingDetail({ listing, onBidSuccess }: Props) {
+	const currentBidAmount = listing.currentBid?.amount;
+
 	return (
 		<div className="listing-detail">
 			<img
@@ -45,13 +47,9 @@ export default function ListingDetail({ listing, onBidSuccess }: Props) {
 				<div className="meta-row">
 					<span className="meta-label">Current Bid</span>
 					<span className="meta-value meta-value--highlight">
-						${listing.currentBid.toLocaleString()}
-					</span>
-				</div>
-				<div className="meta-row">
-					<span className="meta-label">Current Bidder</span>
-					<span className="meta-value">
-						{listing.currentBidder ?? "No bids yet"}
+						{currentBidAmount === undefined
+							? "No bids yet"
+							: `$${currentBidAmount.toLocaleString()}`}
 					</span>
 				</div>
 				<div className="meta-row">

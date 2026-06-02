@@ -10,6 +10,7 @@ interface Props {
 export default function BidForm({ listing, onBidSuccess }: Props) {
 	const [error, setError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
+	const minimumBid = listing.currentBid?.amount ?? listing.startingPrice;
 
 	const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -62,7 +63,7 @@ export default function BidForm({ listing, onBidSuccess }: Props) {
 					id="amount"
 					name="amount"
 					type="number"
-					placeholder={`e.g. ${(listing.currentBid + 1_000).toLocaleString()}`}
+					placeholder={`e.g. ${(minimumBid + 1_000).toLocaleString()}`}
 					min={1}
 					step={1}
 					disabled={submitting}

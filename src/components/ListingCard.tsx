@@ -19,6 +19,8 @@ function timeRemaining(endsAt: string, status: string): string {
 
 export default function ListingCard({ listing, isSelected, onClick }: Props) {
 	const closed = listing.status === "closed";
+	const bidLabel = listing.currentBid ? "Current bid" : "Opening bid";
+	const bidAmount = listing.currentBid?.amount ?? listing.startingPrice;
 
 	return (
 		<div
@@ -39,7 +41,7 @@ export default function ListingCard({ listing, isSelected, onClick }: Props) {
 				</span>
 				<h3 className="listing-card__title">{listing.title}</h3>
 				<div className="listing-card__bid">
-					Current bid: <strong>${listing.currentBid.toLocaleString()}</strong>
+					{bidLabel}: <strong>${bidAmount.toLocaleString()}</strong>
 				</div>
 				<div
 					className={`listing-card__time ${closed ? "listing-card__time--ended" : ""}`}
